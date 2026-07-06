@@ -5,6 +5,8 @@ import DoctorHit from "./components/DoctorHit";
 import AppointmentHit from "./components/AppointmentHit";
 import ArticleHit from "./components/ArticleHit";
 import { indices, credentialsConfigured } from "./searchClient";
+import { useAuth } from "./auth";
+import Login from "./components/Login";
 
 const TABS = [
   {
@@ -68,6 +70,10 @@ const TABS = [
 export default function App() {
   const [active, setActive] = useState(TABS[0].key);
   const tab = TABS.find((t) => t.key === active);
+  const { isAuthenticated, user, logout } = useAuth();
+
+  // Gate the whole app: unauthenticated visitors land on the login page.
+  if (!isAuthenticated) return <Login />;
 
   return (
     <div className="app">
@@ -77,6 +83,15 @@ export default function App() {
           <div>
             <h1>MedFind</h1>
             <p>Advanced healthcare search · powered by Algolia</p>
+          </div>
+          <div className="auth-badge">
+            <span className="auth-user">
+              {user.full_name}
+              <span className="auth-role">{user.role}</span>
+            </span>
+            <button className="logout-btn" onClick={logout}>
+              Sign out
+            </button>
           </div>
         </div>
         <nav className="tabs">

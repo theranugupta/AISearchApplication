@@ -1,39 +1,24 @@
 """Secured search proxy for patient (PHI) data.
 
 Patient records must NOT be queried directly from the browser, so this
-endpoint sits behind a bearer token and applies row-level scoping before
+endpoint sits behind JWT authentication and applies row-level scoping before
 calling Algolia. Public indices (doctors, appointments, articles) are
 searched directly from the frontend via InstantSearch + a search-only key.
 """
-from fastapi import APIRouter, Depends, Header, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException
 
 from ..algolia import get_index
 from ..config import Settings, get_settings
 from ..schemas import PatientSearchRequest, SearchResponse
+from ..security import User, get_current_user
 
 router = APIRouter(prefix="/api", tags=["search"])
 
 
-def require_phi_token(
-    authorization: str = Header(default=""),
-    settings: Settings = Depends(get_settings),
-) -> None:
-    """Demo auth. In production, replace with real OAuth2/JWT + audit logging."""
-    expected = f"Bearer {settings.phi_api_token}"
-    if authorization != expected:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Missing or invalid PHI access token.",
-        )
-
-
-@router.post(
-    "/patients/search",
-    response_model=SearchResponse,
-    dependencies=[Depends(require_phi_token)],
-)
+@router.post("/patients/search", response_model=SearchResponse)
 def search_patients(
     req: PatientSearchRequest,
+    current_user: User = Depends(get_current_user),
     settings: Settings = Depends(get_settings),
 ) -> SearchResponse:
     if not settings.credentials_configured:
@@ -43,8 +28,15 @@ def search_patients(
         )
 
     facet_filters = list(req.facet_filters or [])
-    if req.assigned_provider_id:
-        facet_filters.append(f"assigned_provider_id:{req.assigned_provider_id}")
+
+    # Row-level scoping. Providers are hard-scoped to their own panel regardless
+    # of what the client sends; admins may optionally scope to a provider ID.
+    if current_user.role == "provider":
+        effective_provider = current_user.provider_id
+    else:
+        effective_provider = req.assigned_provider_id
+    if effective_provider:
+        facet_filters.append(f"assigned_provider_id:{effective_provider}")
 
     params = {
         "page": req.page,

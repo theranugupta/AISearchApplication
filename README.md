@@ -9,7 +9,7 @@ An advanced, faceted search application for a healthcare firm, built with
 | **Doctors / Providers** | Directly from the browser via Algolia InstantSearch (search-only key) | Public directory data |
 | **Appointments** | Directly via InstantSearch | Operational data |
 | **Knowledge base / Articles** | Directly via InstantSearch | Public content |
-| **Patients (PHI)** | Proxied through the FastAPI backend behind a bearer token + row-level scoping | PHI must never be queried directly from the client |
+| **Patients (PHI)** | Proxied through the FastAPI backend behind **JWT login** + row-level scoping | PHI must never be queried directly from the client |
 
 > ⚠️ **All patient data is synthetic.** This is a reference implementation.
 > Storing real PHI in a third-party search service requires a signed BAA and a
@@ -85,7 +85,25 @@ The Vite dev server proxies `/api/*` to the backend on port 8000, so run both.
   appointments by date
 - **Pagination + live result stats + current-refinements chips**
 - **Secured PHI search** with OR-facet filters, provider-panel scoping, and
-  server-side auth
+  **JWT-authenticated** server-side access (role-based: providers are hard-scoped
+  to their own panel, admins can search all)
+
+## Authentication (JWT)
+
+The **Patients (PHI)** tab is gated behind a login form. Sign in to obtain a
+short-lived JWT, which the frontend stores and sends as a bearer token on every
+PHI request. The backend verifies it and applies role-based row-level scoping.
+
+Demo accounts (defined in `backend/app/security.py`):
+
+| Username | Password | Role | Sees |
+|---|---|---|---|
+| `admin` | `admin123` | admin | all patients (can scope to any provider ID) |
+| `dr.smith` | `provider123` | provider | only their own panel (`doc_0007`), enforced server-side |
+
+Auth endpoints: `POST /api/auth/login` (JSON `{username, password}` → access token)
+and `GET /api/auth/me`. Configure the signing secret + token lifetime via
+`JWT_SECRET_KEY` / `JWT_EXPIRE_MINUTES` in `backend/.env`.
 
 ## Tuning search relevance
 
@@ -95,11 +113,13 @@ during seeding. Edit there and re-run `python -m scripts.seed_algolia`.
 
 ## Security notes (production hardening)
 
-The demo uses a static bearer token for the PHI endpoint. Before any real use:
+The demo ships with **JWT auth** and an in-memory user store. Before any real use:
 
 1. **Sign a BAA with Algolia** and enable PHI-appropriate data controls, or keep
    PHI in your own datastore and index only non-identifying tokens.
-2. Replace `PHI_API_TOKEN` with real **OAuth2/OIDC + JWT** and per-user roles.
+2. Replace the in-memory demo users in `backend/app/security.py` with a real user
+   store / **OAuth2/OIDC** provider, set a strong random `JWT_SECRET_KEY`, and add
+   refresh tokens + revocation.
 3. Add **audit logging** for every patient search (who searched what, when).
 4. Use Algolia **Secured API Keys** to enforce per-user `filters` server-side.
 5. Enforce TLS, rate limiting, and least-privilege API keys.

@@ -150,3 +150,46 @@ body {
 .pg-info { font-size: 13px; color: var(--muted); }
 
 .app-footer { margin-top: 40px; text-align: center; font-size: 12px; color: var(--muted); }
+
+/* ---- Auth: header badge ---- */
+.auth-badge { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.auth-user { display: flex; flex-direction: column; align-items: flex-end; font-size: 13px; font-weight: 600; color: var(--ink); }
+.auth-role { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--brand); }
+.logout-btn {
+  border: 1px solid var(--line); background: var(--card); color: var(--ink);
+  border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.logout-btn:hover { border-color: var(--brand); color: var(--brand); }
+
+.facet-note { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.5; }
+.facet-note code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }
+
+/* ---- Auth: landing page ---- */
+.landing {
+  min-height: 100vh; display: grid; grid-template-columns: 1.1fr 0.9fr; align-items: center;
+  gap: 40px; max-width: 1100px; margin: 0 auto; padding: 40px 24px;
+}
+@media (max-width: 820px) { .landing { grid-template-columns: 1fr; min-height: auto; padding-top: 48px; } }
+.landing-hero .brand { margin-bottom: 28px; }
+.landing-headline { font-size: 28px; line-height: 1.25; margin: 0 0 20px; max-width: 15em; }
+.landing-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.landing-points li { font-size: 14px; color: var(--muted); line-height: 1.5; }
+.landing-form { display: flex; justify-content: center; }
+
+/* ---- Auth: login form ---- */
+.login-card {
+  width: 100%; max-width: 400px; background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: 28px; box-shadow: var(--shadow);
+}
+.login-card h2 { margin: 0 0 6px; font-size: 18px; }
+.login-sub { margin: 0 0 18px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.login-field { display: block; margin-bottom: 14px; }
+.login-field span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+.login-btn {
+  width: 100%; margin-top: 4px; padding: 11px; border: none; border-radius: 8px;
+  background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+  color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.login-btn:disabled { opacity: .6; cursor: default; }
+.login-hint { margin-top: 16px; font-size: 12px; color: var(--muted); line-height: 1.6; }
+.login-hint code { background: var(--bg); padding: 1px 5px; border-radius: 4px; }

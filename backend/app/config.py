@@ -18,6 +18,11 @@ class Settings(BaseSettings):
     phi_api_token: str = "change-me-in-production"
     frontend_origin: str = "http://localhost:5173"
 
+    # ---- JWT auth ----
+    jwt_secret_key: str = "dev-secret-change-me-in-production"
+    jwt_algorithm: str = "HS256"
+    jwt_expire_minutes: int = 60
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     @property

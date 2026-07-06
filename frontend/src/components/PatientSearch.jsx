@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useAuth } from "../auth";
 
-const PHI_TOKEN = import.meta.env.VITE_PHI_API_TOKEN || "change-me-in-production";
 const FACET_FIELDS = ["risk_level", "gender", "insurance", "primary_condition"];
 
 /**
  * Patient (PHI) search goes through the FastAPI backend proxy, NOT direct to
  * Algolia — the browser never holds an Algolia key that can read patient data.
- * The backend applies auth + row-level scoping before querying.
+ * The backend authenticates the JWT and applies row-level scoping before
+ * querying. (App-level auth guarantees a signed-in user reaches this component.)
  */
 export default function PatientSearch() {
+  const { user, authFetch } = useAuth();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState({}); // { field: Set(values) }
   const [providerId, setProviderId] = useState("");
@@ -31,12 +33,9 @@ export default function PatientSearch() {
     setLoading(true);
     setError("");
     try {
-      const res = await fetch("/api/patients/search", {
+      const res = await authFetch("/api/patients/search", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${PHI_TOKEN}`,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
           page,
@@ -56,7 +55,7 @@ export default function PatientSearch() {
     } finally {
       setLoading(false);
     }
-  }, [query, page, facetFilters, providerId]);
+  }, [query, page, facetFilters, providerId, authFetch]);
 
   // Re-run on query/filter/page changes (debounced for the text query).
   useEffect(() => {
@@ -74,6 +73,10 @@ export default function PatientSearch() {
       return next;
     });
   };
+
+  // Providers are hard-scoped to their own panel by the backend, so hide the
+  // free-form provider input for them.
+  const isProvider = user?.role === "provider";
 
   return (
     <div className="search-layout">
@@ -93,15 +96,22 @@ export default function PatientSearch() {
         </div>
         <div className="facet-block">
           <h5>Scope to provider ID</h5>
-          <input
-            className="text-input"
-            placeholder="e.g. doc_0007"
-            value={providerId}
-            onChange={(e) => {
-              setPage(0);
-              setProviderId(e.target.value.trim());
-            }}
-          />
+          {isProvider ? (
+            <p className="facet-note">
+              Scoped to your panel (<code>{user.provider_id}</code>) — enforced by
+              the server.
+            </p>
+          ) : (
+            <input
+              className="text-input"
+              placeholder="e.g. doc_0007"
+              value={providerId}
+              onChange={(e) => {
+                setPage(0);
+                setProviderId(e.target.value.trim());
+              }}
+            />
+          )}
         </div>
         {FACET_FIELDS.map((field) => (
           <div className="facet-block" key={field}>
